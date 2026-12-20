@@ -12,7 +12,7 @@
   h1{margin:0 0 6px;font-size:20px;color:#0f172a}
   .subtitle{margin:0 0 12px;font-size:13px;color:#475569;line-height:1.4}
   .canvas-wrap{width:100%;background:#1e293b;border-radius:12px;overflow:hidden;margin-bottom:10px;border:2px solid #0f172a}
-  canvas{display:block;width:100%;height:215px}
+  canvas{display:block;width:100%;height:225px}
   .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin-bottom:10px;color:#475569}
   .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
   .control{margin-bottom:10px;background:#f8fafc;padding:9px 12px;border-radius:10px;border:1px solid #e2e8f0}
@@ -36,7 +36,7 @@
   <span class="badge">ФИЗИКА ДОРОГ • ГЕКС «ПОВОРОТ»</span>
   <h1>Удержишь ли велосипед в повороте?</h1>
   <p class="subtitle">Подбери скорость и радиус дуги так, чтобы силы трения покоя шин хватило для центростремительного ускорения!</p>
-  <div class="canvas-wrap"><canvas id="c" width="420" height="215"></canvas></div>
+  <div class="canvas-wrap"><canvas id="c" width="420" height="225"></canvas></div>
   <div class="legend">
     <span><i class="dot" style="background:#38bdf8"></i>Скорость (по касательной)</span>
     <span><i class="dot" style="background:#facc15"></i>Сила трения покоя (к центру)</span>
@@ -73,44 +73,55 @@ document.querySelectorAll('.surf-btn').forEach(b=>b.onclick=()=>{
   b.classList.add('active');mu=+b.dataset.mu;bg=b.dataset.bg;if(!anim)drawStatic();
 });
 function drawRoad(rM){
-  ctx.fillStyle='#166534';ctx.fillRect(0,0,420,215);
-  const cx=210,cy=200,rP=55+rM*6.1;
-  ctx.beginPath();ctx.arc(cx,cy,rP,Math.PI,0);ctx.lineWidth=44;ctx.strokeStyle=bg;ctx.stroke();
-  [rP-22,rP+22].forEach(rad=>{ctx.beginPath();ctx.arc(cx,cy,rad,Math.PI,0);ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke()});
+  ctx.fillStyle='#166534';ctx.fillRect(0,0,420,225);
+  const cx=210,cy=205,rP=52+rM*5.2;
+  ctx.beginPath();ctx.arc(cx,cy,rP,Math.PI,0);ctx.lineWidth=48;ctx.strokeStyle=bg;ctx.stroke();
+  [rP-24,rP+24].forEach(rad=>{ctx.beginPath();ctx.arc(cx,cy,rad,Math.PI,0);ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke()});
   ctx.save();ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc(cx,cy,rP,Math.PI,0);ctx.lineWidth=2;ctx.strokeStyle='#facc15';ctx.stroke();ctx.restore();
-  ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(cx,cy-8,4,0,6.28);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='11px sans-serif';ctx.fillText(`Центр (R = ${rM} м)`,cx-42,cy-16);
+  ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(cx,cy-10,5,0,6.28);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.fillText(`Центр поворота (R = ${rM} м)`,cx-62,cy-20);
   return{cx,cy,rP};
 }
 function arrow(x1,y1,x2,y2,col){
-  const a=Math.atan2(y2-y1,x2-x1);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=3;
+  const a=Math.atan2(y2-y1,x2-x1);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=3.5;
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-8*Math.cos(a-.5),y2-8*Math.sin(a-.5));ctx.lineTo(x2-8*Math.cos(a+.5),y2-8*Math.sin(a+.5));ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-9*Math.cos(a-.5),y2-9*Math.sin(a-.5));ctx.lineTo(x2-9*Math.cos(a+.5),y2-9*Math.sin(a+.5));ctx.closePath();ctx.fill();
 }
-function bike(x,y,ang,vec,cx,cy){
-  ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.fillStyle='#ef4444';ctx.fillRect(-12,-5,24,10);ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(2,0,5,0,6.28);ctx.fill();ctx.restore();
+function drawBike(x,y,ang,vec,cx,cy){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  ctx.fillStyle='#0f172a';ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+  ctx.fillRect(-20,-4,14,8);ctx.strokeRect(-20,-4,14,8);
+  ctx.fillRect(6,-4,14,8);ctx.strokeRect(6,-4,14,8);
+  ctx.strokeStyle='#ef4444';ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(12,0);ctx.stroke();
+  ctx.strokeStyle='#f8fafc';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(9,-12);ctx.lineTo(9,12);ctx.stroke();
+  ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc(-2,0,9,0,6.28);ctx.fill();
+  ctx.fillStyle='#facc15';ctx.strokeStyle='#854d0e';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(2,0,6.5,0,6.28);ctx.fill();ctx.stroke();
+  ctx.restore();
   if(vec){
-    arrow(x,y,x+Math.cos(ang)*40,y+Math.sin(ang)*40,'#38bdf8');
-    const ca=Math.atan2(cy-y,cx-x);arrow(x,y,x+Math.cos(ca)*32,y+Math.sin(ca)*32,'#facc15');
+    arrow(x,y,x+Math.cos(ang)*46,y+Math.sin(ang)*46,'#38bdf8');
+    const ca=Math.atan2(cy-y,cx-x);arrow(x,y,x+Math.cos(ca)*38,y+Math.sin(ca)*38,'#facc15');
   }
 }
 function drawStatic(){
-  const rM=+rR.value,{cx,cy,rP}=drawRoad(rM),t=Math.PI*0.92;
-  bike(cx+rP*Math.cos(t),cy+rP*Math.sin(t),t+1.57,true,cx,cy);
+  const rM=+rR.value,{cx,cy,rP}=drawRoad(rM),t=Math.PI*0.86;
+  drawBike(cx+rP*Math.cos(t),cy+rP*Math.sin(t),t+1.57,true,cx,cy);
 }
 go.onclick=()=>{
   if(anim)return;go.disabled=true;res.style.display='none';
   const vK=+vR.value,vM=vK/3.6,rM=+rR.value,aC=(vM*vM)/rM,aF=mu*9.8,vMax=Math.sqrt(mu*9.8*rM)*3.6,skid=aC>aF;
   let p=0,sx=0,sy=0,sa=0;
   function step(){
-    p+=0.018;const{cx,cy,rP}=drawRoad(rM);
+    p+=0.016;const{cx,cy,rP}=drawRoad(rM);
     if(!skid||p<=0.45){
-      const t=Math.PI*(0.95-p*0.9),bx=cx+rP*Math.cos(t),by=cy+rP*Math.sin(t),tg=t+1.57;
-      bike(bx,by,tg,true,cx,cy);if(skid&&p+0.018>0.45){sx=bx;sy=by;sa=tg}
+      const t=Math.PI*(0.90-p*0.80),bx=cx+rP*Math.cos(t),by=cy+rP*Math.sin(t),tg=t+1.57;
+      drawBike(bx,by,tg,true,cx,cy);if(skid&&p+0.016>0.45){sx=bx;sy=by;sa=tg}
     }else{
-      const dt=(p-0.45)*160,bx=sx+Math.cos(sa)*dt,by=sy+Math.sin(sa)*dt;
-      ctx.strokeStyle='rgba(239,68,68,.85)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(bx,by);ctx.stroke();
-      bike(bx,by,sa+dt*0.02,false,cx,cy);
+      const dt=(p-0.45)*150,bx=sx+Math.cos(sa)*dt,by=sy+Math.sin(sa)*dt;
+      ctx.strokeStyle='rgba(239,68,68,.9)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(bx,by);ctx.stroke();
+      drawBike(bx,by,sa+dt*0.02,false,cx,cy);
     }
     if(p<1)anim=requestAnimationFrame(step);
     else{
