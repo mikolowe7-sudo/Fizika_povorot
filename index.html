@@ -106,8 +106,8 @@ function drawBike(x,y,ang,vec,cx,cy){
   }
 }
 function drawStatic(){
-  const rM=+rR.value,{cx,cy,rP}=drawRoad(rM),t=Math.PI*0.86;
-  drawBike(cx+rP*Math.cos(t),cy+rP*Math.sin(t),t+1.57,true,cx,cy);
+  const rM=+rR.value,{cx,cy,rP}=drawRoad(rM),t=-Math.PI*0.90;
+  drawBike(cx+rP*Math.cos(t),cy+rP*Math.sin(t),t+Math.PI/2,true,cx,cy);
 }
 go.onclick=()=>{
   if(anim)return;go.disabled=true;res.style.display='none';
@@ -115,11 +115,11 @@ go.onclick=()=>{
   let p=0,sx=0,sy=0,sa=0;
   function step(){
     p+=0.016;const{cx,cy,rP}=drawRoad(rM);
-    if(!skid||p<=0.45){
-      const t=Math.PI*(0.90-p*0.80),bx=cx+rP*Math.cos(t),by=cy+rP*Math.sin(t),tg=t+1.57;
-      drawBike(bx,by,tg,true,cx,cy);if(skid&&p+0.016>0.45){sx=bx;sy=by;sa=tg}
+    if(!skid||p<=0.48){
+      const t=-Math.PI*(0.90-p*0.80),bx=cx+rP*Math.cos(t),by=cy+rP*Math.sin(t),tg=t+Math.PI/2;
+      drawBike(bx,by,tg,true,cx,cy);if(skid&&p+0.016>0.48){sx=bx;sy=by;sa=tg}
     }else{
-      const dt=(p-0.45)*150,bx=sx+Math.cos(sa)*dt,by=sy+Math.sin(sa)*dt;
+      const dt=(p-0.48)*140,bx=sx+Math.cos(sa)*dt,by=sy+Math.sin(sa)*dt;
       ctx.strokeStyle='rgba(239,68,68,.9)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(bx,by);ctx.stroke();
       drawBike(bx,by,sa+dt*0.02,false,cx,cy);
     }
