@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Физика дорог: Поворот</title>
+<style>
+  *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{margin:0;padding:12px;background:#f0f4f8;color:#1e293b;display:flex;justify-content:center}
+  .app{width:100%;max-width:460px;background:#fff;border-radius:18px;padding:16px;box-shadow:0 8px 24px rgba(15,23,42,.08)}
+  .badge{display:inline-block;background:#fef08a;color:#854d0e;font-weight:700;font-size:12px;padding:4px 10px;border-radius:20px;margin-bottom:6px}
+  h1{margin:0 0 6px;font-size:20px;color:#0f172a}
+  .subtitle{margin:0 0 12px;font-size:13px;color:#475569;line-height:1.4}
+  .canvas-wrap{width:100%;background:#1e293b;border-radius:12px;overflow:hidden;margin-bottom:10px;border:2px solid #0f172a}
+  canvas{display:block;width:100%;height:215px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin-bottom:10px;color:#475569}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  .control{margin-bottom:10px;background:#f8fafc;padding:9px 12px;border-radius:10px;border:1px solid #e2e8f0}
+  .control-head{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:4px}
+  .val{color:#2563eb;font-weight:700}
+  input[type="range"]{width:100%;accent-color:#2563eb;cursor:pointer}
+  .surfaces{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+  .surf-btn{padding:8px 4px;border:1.5px solid #cbd5e1;background:#fff;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;text-align:center}
+  .surf-btn.active{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+  .btn-go{width:100%;padding:13px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer}
+  .btn-go:disabled{background:#94a3b8}
+  .result{margin-top:12px;padding:12px;border-radius:12px;font-size:13px;line-height:1.45;display:none}
+  .result.ok{display:block;background:#dcfce7;border:1px solid #86efac;color:#166534}
+  .result.fail{display:block;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b}
+  .formula-note{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.15);font-size:12px}
+  .footer{margin-top:12px;text-align:center;font-size:11px;color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="app">
+  <span class="badge">ФИЗИКА ДОРОГ • ГЕКС «ПОВОРОТ»</span>
+  <h1>Удержишь ли велосипед в повороте?</h1>
+  <p class="subtitle">Подбери скорость и радиус дуги так, чтобы силы трения покоя шин хватило для центростремительного ускорения!</p>
+  <div class="canvas-wrap"><canvas id="c" width="420" height="215"></canvas></div>
+  <div class="legend">
+    <span><i class="dot" style="background:#38bdf8"></i>Скорость (по касательной)</span>
+    <span><i class="dot" style="background:#facc15"></i>Сила трения покоя (к центру)</span>
+  </div>
+  <div class="control">
+    <div class="control-head"><span>Скорость велосипеда / СПМ (v):</span><span class="val" id="vOut">20 км/ч (5.6 м/с)</span></div>
+    <input type="range" id="vR" min="10" max="45" step="1" value="20">
+  </div>
+  <div class="control">
+    <div class="control-head"><span>Радиус поворота (R):</span><span class="val" id="rOut">8 м (средний)</span></div>
+    <input type="range" id="rR" min="4" max="20" step="1" value="8">
+  </div>
+  <div class="surfaces">
+    <button class="surf-btn active" data-mu="0.75" data-bg="#334155">☀️ Сухой асфальт</button>
+    <button class="surf-btn" data-mu="0.35" data-bg="#1e293b">🌧️ Мокрая плитка</button>
+    <button class="surf-btn" data-mu="0.12" data-bg="#0284c7">❄️ Гололёд</button>
+  </div>
+  <button class="btn-go" id="go">🚴 Войти в поворот!</button>
+  <div class="result" id="res"></div>
+  <div class="footer">ГУО «Гимназия № 4 г. Витебска имени М.И. Денисенко»</div>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d'),vR=document.getElementById('vR'),rR=document.getElementById('rR'),vOut=document.getElementById('vOut'),rOut=document.getElementById('rOut'),go=document.getElementById('go'),res=document.getElementById('res');
+let mu=0.75,bg='#334155',anim=null;
+function upd(){
+  const v=+vR.value,r=+rR.value;
+  vOut.textContent=`${v} км/ч (${(v/3.6).toFixed(1)} м/с)`;
+  rOut.textContent=`${r} м (${r<=7?'очень крутой':r>=15?'плавный':'средний'})`;
+  if(!anim)drawStatic();
+}
+vR.oninput=upd;rR.oninput=upd;
+document.querySelectorAll('.surf-btn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.surf-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');mu=+b.dataset.mu;bg=b.dataset.bg;if(!anim)drawStatic();
+});
+function drawRoad(rM){
+  ctx.fillStyle='#166534';ctx.fillRect(0,0,420,215);
+  const cx=210,cy=200,rP=55+rM*6.1;
+  ctx.beginPath();ctx.arc(cx,cy,rP,Math.PI,0);ctx.lineWidth=44;ctx.strokeStyle=bg;ctx.stroke();
+  [rP-22,rP+22].forEach(rad=>{ctx.beginPath();ctx.arc(cx,cy,rad,Math.PI,0);ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke()});
+  ctx.save();ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc(cx,cy,rP,Math.PI,0);ctx.lineWidth=2;ctx.strokeStyle='#facc15';ctx.stroke();ctx.restore();
+  ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(cx,cy-8,4,0,6.28);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='11px sans-serif';ctx.fillText(`Центр (R = ${rM} м)`,cx-42,cy-16);
+  return{cx,cy,rP};
+}
+function arrow(x1,y1,x2,y2,col){
+  const a=Math.atan2(y2-y1,x2-x1);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-8*Math.cos(a-.5),y2-8*Math.sin(a-.5));ctx.lineTo(x2-8*Math.cos(a+.5),y2-8*Math.sin(a+.5));ctx.closePath();ctx.fill();
+}
+function bike(x,y,ang,vec,cx,cy){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.fillStyle='#ef4444';ctx.fillRect(-12,-5,24,10);ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(2,0,5,0,6.28);ctx.fill();ctx.restore();
+  if(vec){
+    arrow(x,y,x+Math.cos(ang)*40,y+Math.sin(ang)*40,'#38bdf8');
+    const ca=Math.atan2(cy-y,cx-x);arrow(x,y,x+Math.cos(ca)*32,y+Math.sin(ca)*32,'#facc15');
+  }
+}
+function drawStatic(){
+  const rM=+rR.value,{cx,cy,rP}=drawRoad(rM),t=Math.PI*0.92;
+  bike(cx+rP*Math.cos(t),cy+rP*Math.sin(t),t+1.57,true,cx,cy);
+}
+go.onclick=()=>{
+  if(anim)return;go.disabled=true;res.style.display='none';
+  const vK=+vR.value,vM=vK/3.6,rM=+rR.value,aC=(vM*vM)/rM,aF=mu*9.8,vMax=Math.sqrt(mu*9.8*rM)*3.6,skid=aC>aF;
+  let p=0,sx=0,sy=0,sa=0;
+  function step(){
+    p+=0.018;const{cx,cy,rP}=drawRoad(rM);
+    if(!skid||p<=0.45){
+      const t=Math.PI*(0.95-p*0.9),bx=cx+rP*Math.cos(t),by=cy+rP*Math.sin(t),tg=t+1.57;
+      bike(bx,by,tg,true,cx,cy);if(skid&&p+0.018>0.45){sx=bx;sy=by;sa=tg}
+    }else{
+      const dt=(p-0.45)*160,bx=sx+Math.cos(sa)*dt,by=sy+Math.sin(sa)*dt;
+      ctx.strokeStyle='rgba(239,68,68,.85)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(bx,by);ctx.stroke();
+      bike(bx,by,sa+dt*0.02,false,cx,cy);
+    }
+    if(p<1)anim=requestAnimationFrame(step);
+    else{
+      anim=null;go.disabled=false;res.className='result '+(skid?'fail':'ok');res.style.display='block';
+      res.innerHTML=`<b>${skid?'⚠️ Занос! Силы трения покоя не хватило!':'✅ Поворот пройден безопасно!'}</b><br>• Центростремительное ускорение (a = v²/R): <b>${aC.toFixed(1)} м/с²</b><br>• Предел силы трения покоя (μg): <b>${aF.toFixed(1)} м/с²</b><br>• Безопасная скорость для этой дуги: <b>до ${Math.floor(vMax)} км/ч</b><div class="formula-note">💡 <b>Вывод:</b> именно сила трения покоя между шинами и дорогой направлена к центру поворота и удерживает велосипед на дуге. На мокрой плитке её предела не хватает, и тело уносит по касательной!</div>`;
+    }
+  }
+  anim=requestAnimationFrame(step);
+};
+drawStatic();
+</script>
+</body>
+</html>
